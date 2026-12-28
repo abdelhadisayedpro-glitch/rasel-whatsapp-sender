@@ -1,0 +1,32 @@
+{
+  "name": "راسل واتساب — الإرسال التلقائي الذكي",
+  "short_name": "راسل واتساب",
+  "description": "أداة عربية متكاملة لإرسال رسائل واتساب تلقائياً عبر واتساب ويب مع تنويع Spintax وتحكم كامل بالوقت والحماية.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f3f5f4",
+  "theme_color": "#0b6e5f",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
