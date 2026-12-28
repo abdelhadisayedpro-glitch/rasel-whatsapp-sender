@@ -9,8 +9,8 @@ echo "  تثبيت راسل واتساب على أندرويد (Termux)"
 echo "============================================"
 
 if command -v pkg >/dev/null 2>&1; then
-  echo "📥 تحديث الحزم وتثبيت Node.js و Git..."
-  pkg update -y && pkg upgrade -y
+  echo "📥 تحديث قائمة الحزم وتثبيت Node.js و Git..."
+  pkg update -y
   pkg install -y nodejs git
 fi
 
