@@ -21,14 +21,18 @@ const sound = new SoundNotifier();
 
 const state = {
   activeTab: 'connect',
-  linkMode: 'qr', // 'qr' | 'pairing'
+  linkMode: 'pairing', // 'pairing' | 'qr' (mobile-first default!)
+  composerMobileView: 'edit', // 'edit' | 'preview'
   queueFilter: 'all', // all | pending | sent | skipped | failed
+  contactsQuery: '',
+  queueQuery: '',
   whatsapp: { status: 'disconnected' },
   campaign: {
     state: 'idle',
     phase: 'idle',
     countdownSeconds: 0,
     countdownTotal: 0,
+    sentSinceCooldown: 0,
     stats: { total: 0, sent: 0, pending: 0, skipped: 0, failed: 0, processed: 0, progressPct: 0, etaSeconds: 0 },
   },
   settings: {
@@ -53,6 +57,32 @@ const state = {
   previewSampleText: '',
 };
 
+/* ================= Theme ================= */
+
+function applyTheme(theme) {
+  const isDark = theme === 'dark';
+  if (isDark) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  } else {
+    document.documentElement.removeAttribute('data-theme');
+  }
+  const icon = $('#theme-toggle-icon');
+  if (icon) icon.textContent = isDark ? '☀️' : '🌙';
+  const meta = $('#meta-theme-color');
+  if (meta) meta.setAttribute('content', isDark ? '#111c18' : '#0b6e5f');
+  try {
+    localStorage.setItem('rasel_theme', isDark ? 'dark' : 'light');
+  } catch {
+    // ignore
+  }
+}
+
+function initThemeIcon() {
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  const icon = $('#theme-toggle-icon');
+  if (icon) icon.textContent = isDark ? '☀️' : '🌙';
+}
+
 /* ================= Helpers ================= */
 
 async function api(url, options = {}) {
@@ -72,7 +102,7 @@ async function api(url, options = {}) {
   return data;
 }
 
-function toast(msg, type = 'default', duration = 3400) {
+function toast(msg, type = 'default', duration = 3200) {
   const box = $('#toast-container');
   const el = document.createElement('div');
   el.className = `toast ${type !== 'default' ? `toast-${type}` : ''}`;
@@ -106,13 +136,19 @@ function syncCountryCodeControls(code = '20') {
   $('#pairing-cc-hint').textContent = `+${code}`;
 }
 
-function saveSettingsDebounced(patch) {
+function setAutosaveLabel(text) {
+  const el = $('#autosave-indicator');
+  if (el) el.textContent = text;
+}
+
+function saveSettingsDebounced(patch, fromEditor = false) {
   Object.assign(state.settings, patch);
   try {
     localStorage.setItem('rasel_settings_backup', JSON.stringify(state.settings));
   } catch {
     // ignore
   }
+  if (fromEditor) setAutosaveLabel('جاري الحفظ...');
   updateEtaDisplays();
   if (state.settingsSaveTimer) clearTimeout(state.settingsSaveTimer);
   state.settingsSaveTimer = setTimeout(async () => {
@@ -121,10 +157,12 @@ function saveSettingsDebounced(patch) {
         method: 'PUT',
         body: JSON.stringify(patch),
       });
+      if (fromEditor) setAutosaveLabel('تم الحفظ ✓');
     } catch (err) {
+      if (fromEditor) setAutosaveLabel('تعذر الحفظ');
       toast(err.message, 'error');
     }
-  }, 220);
+  }, 240);
 }
 
 async function copyText(text, okMsg = 'تم النسخ بنجاح') {
@@ -142,6 +180,29 @@ async function copyText(text, okMsg = 'تم النسخ بنجاح') {
   }
 }
 
+function matchesSearch(r, rawQuery) {
+  const q = normalizeDigits(String(rawQuery || '')).trim().toLowerCase();
+  if (!q) return true;
+  const hay = `${r.phone || ''} ${r.name || ''} ${r.product || ''} ${r.code || ''}`.toLowerCase();
+  return hay.includes(q);
+}
+
+function updateMobileBadges() {
+  const total = state.recipients.length;
+  const pending = state.recipients.filter((r) => r.status === 'pending').length;
+
+  const mc = $('#m-badge-contacts');
+  if (mc) {
+    mc.textContent = total > 99 ? '99+' : String(total);
+    mc.classList.toggle('hidden', total === 0);
+  }
+  const mp = $('#m-badge-pending');
+  if (mp) {
+    mp.textContent = pending > 99 ? '99+' : String(pending);
+    mp.classList.toggle('hidden', pending === 0);
+  }
+}
+
 /* ================= Navigation ================= */
 
 function switchTab(tab) {
@@ -153,6 +214,16 @@ function switchTab(tab) {
     refreshPreview();
   }
   window.scrollTo({ top: 0, behavior: 'instant' });
+}
+
+function setComposerMobileView(view) {
+  state.composerMobileView = view;
+  const isEdit = view === 'edit';
+  $('#m-comp-edit').classList.toggle('active', isEdit);
+  $('#m-comp-preview').classList.toggle('active', !isEdit);
+  $('#composer-editor-card').classList.toggle('mobile-comp-hidden', !isEdit);
+  $('#composer-preview-card').classList.toggle('mobile-comp-hidden', isEdit);
+  if (!isEdit) refreshPreview();
 }
 
 function setLinkMode(mode) {
@@ -188,7 +259,7 @@ function renderWhatsAppState() {
   $('#session-saved-text').textContent = wa.hasSavedSession ? 'محفوظة تلقائياً ✓' : 'غير محفوظة';
 
   if (status === 'connected') {
-    headerLbl.textContent = wa.user?.name ? `متصل: ${wa.user.name}` : 'متصل';
+    headerLbl.textContent = wa.user?.name ? wa.user.name : 'متصل';
     pill.className = 'pill pill-success';
     pill.textContent = 'متصل';
     connectedBox.classList.remove('hidden');
@@ -221,9 +292,9 @@ function renderWhatsAppState() {
       btnStartQr.textContent = 'تحديث رمز QR';
       if (state.linkMode !== 'qr') setLinkMode('qr');
     } else if (status === 'pairing') {
-      headerLbl.textContent = 'كود اقتران جاهز';
+      headerLbl.textContent = 'كود جاهز';
       pill.className = 'pill pill-warn';
-      pill.textContent = 'بانتظار إدخال الكود';
+      pill.textContent = 'أدخل الكود';
       qrSpinner.classList.add('hidden');
       qrImg.classList.add('hidden');
       qrPlaceholder.classList.remove('hidden');
@@ -320,10 +391,10 @@ function updateEtaDisplays() {
 function getPreviewContact() {
   const first = state.recipients[0];
   if (first) {
-    $('#preview-contact-label').textContent = `معاينة ببيانات أول رقم في القائمة (${first.name || first.phone})`;
+    $('#preview-contact-label').textContent = `معاينة ببيانات: ${first.name || first.phone}`;
     return first;
   }
-  $('#preview-contact-label').textContent = 'يتم العرض باستخدام بيانات مثال افتراضي';
+  $('#preview-contact-label').textContent = 'معاينة ببيانات مثال افتراضي';
   return {
     phone: '201012345678',
     name: 'أحمد محمد',
@@ -340,6 +411,7 @@ function refreshPreview() {
   $('.wa-avatar').textContent = (sample.name || 'ع').trim().charAt(0) || 'ع';
 
   if (!tpl.trim()) {
+    state.previewSampleText = '';
     $('#wa-preview-body').innerHTML = 'اكتب نص الرسالة لمشاهدة المعاينة الحية هنا...';
     return;
   }
@@ -379,29 +451,37 @@ function renderTemplates() {
 
 function renderContactsTable() {
   const tbody = $('#contacts-tbody');
-  const list = state.recipients;
-  $('#contacts-total-count').textContent = list.length;
-  $('#badge-contacts').textContent = list.length;
+  const all = state.recipients;
+  $('#contacts-total-count').textContent = all.length;
+  $('#badge-contacts').textContent = all.length;
+  updateMobileBadges();
 
-  if (list.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="5" class="empty-cell">القائمة فارغة حالياً. الصق أرقاماً أو اضغط "تحميل بيانات تجريبية".</td></tr>`;
+  const filtered = all.filter((r) => matchesSearch(r, state.contactsQuery));
+
+  if (filtered.length === 0) {
+    const msg =
+      all.length === 0
+        ? 'القائمة فارغة حالياً. الصق أرقاماً أو اضغط "تحميل بيانات تجريبية".'
+        : 'لا توجد نتائج مطابقة للبحث.';
+    tbody.innerHTML = `<tr><td colspan="5" class="empty-cell">${msg}</td></tr>`;
     renderChecklist();
     return;
   }
 
-  tbody.innerHTML = list
+  tbody.innerHTML = filtered
     .map(
       (r, idx) => `
       <tr>
-        <td class="mono">${idx + 1}</td>
-        <td class="mono" dir="ltr" style="text-align:right;">+${escapeHtml(r.phone)}</td>
-        <td>${escapeHtml(r.name || '—')}</td>
-        <td>
-          <div>${escapeHtml(r.product || '—')}</div>
-          ${r.code ? `<div class="cell-sub mono">${escapeHtml(r.code)}</div>` : ''}
+        <td class="mono" data-label="#" data-hide-mobile="true">${idx + 1}</td>
+        <td class="mono" dir="ltr" style="text-align:right;" data-label="الهاتف">+${escapeHtml(r.phone)}</td>
+        <td data-label="الاسم">${escapeHtml(r.name || '—')}</td>
+        <td data-label="المنتج / الكود">
+          <div>${escapeHtml(r.product || '—')}${r.code ? ` · <span class="mono">${escapeHtml(r.code)}</span>` : ''}</div>
         </td>
-        <td>
-          <button class="mini-btn mini-btn-danger" type="button" data-del-recipient="${escapeHtml(r.id)}">حذف</button>
+        <td class="actions-cell">
+          <div class="row-actions">
+            <button class="mini-btn mini-btn-danger" type="button" data-del-recipient="${escapeHtml(r.id)}">حذف</button>
+          </div>
         </td>
       </tr>`
     )
@@ -435,13 +515,23 @@ function renderQueueTable() {
   $('#flt-failed').textContent = counts.failed;
   $('#badge-pending').textContent = counts.pending;
 
-  const filtered = state.queueFilter === 'all' ? all : all.filter((r) => r.status === state.queueFilter);
+  const retryBtn = $('#btn-retry-failed');
+  if (retryBtn) {
+    $('#retry-failed-count').textContent = counts.failed;
+    retryBtn.classList.toggle('hidden', counts.failed === 0);
+  }
+  updateMobileBadges();
+
+  const filtered = all.filter((r) => {
+    if (state.queueFilter !== 'all' && r.status !== state.queueFilter) return false;
+    return matchesSearch(r, state.queueQuery);
+  });
 
   if (filtered.length === 0) {
     const emptyMsg =
       all.length === 0
         ? 'لا توجد أرقام في قائمة الانتظار بعد.'
-        : 'لا توجد نتائج مطابقة لهذا الفلتر.';
+        : 'لا توجد نتائج مطابقة للفلتر أو البحث.';
     tbody.innerHTML = `<tr><td colspan="6" class="empty-cell">${emptyMsg}</td></tr>`;
     return;
   }
@@ -462,21 +552,24 @@ function renderQueueTable() {
 
       return `
         <tr class="${isCurrent ? 'is-current-row' : ''}">
-          <td class="mono">${idx + 1}</td>
-          <td>
-            <div class="cell-primary">${escapeHtml(r.name || 'بدون اسم')}</div>
-            <div class="cell-sub mono" dir="ltr" style="text-align:right;">+${escapeHtml(r.phone)}</div>
+          <td class="mono" data-label="#" data-hide-mobile="true">${idx + 1}</td>
+          <td data-label="المستلم">
+            <div>
+              <div class="cell-primary">${escapeHtml(r.name || 'بدون اسم')}</div>
+              <div class="cell-sub mono" dir="ltr" style="text-align:right;">+${escapeHtml(r.phone)}</div>
+            </div>
           </td>
-          <td>
-            <div>${escapeHtml(r.product || '—')}</div>
-            ${r.code ? `<div class="cell-sub mono">${escapeHtml(r.code)}</div>` : ''}
+          <td data-label="المنتج / الكود">
+            <div>${escapeHtml(r.product || '—')}${r.code ? ` · <span class="mono">${escapeHtml(r.code)}</span>` : ''}</div>
           </td>
-          <td>
-            <span class="pill ${getStatusPillClass(r.status)}">${getStatusLabel(r.status)}</span>
-            ${r.error ? `<div class="cell-sub" style="color:var(--danger);max-width:180px;">${escapeHtml(r.error)}</div>` : ''}
+          <td data-label="الحالة">
+            <div style="text-align:left;">
+              <span class="pill ${getStatusPillClass(r.status)}">${getStatusLabel(r.status)}</span>
+              ${r.error ? `<div class="cell-sub" style="color:var(--danger);max-width:200px;">${escapeHtml(r.error)}</div>` : ''}
+            </div>
           </td>
-          <td class="mono" style="font-size:0.76rem;white-space:nowrap;">${formatTimeShort(r.sentAt)}</td>
-          <td>
+          <td class="mono" style="font-size:0.76rem;white-space:nowrap;" data-label="الوقت">${formatTimeShort(r.sentAt)}</td>
+          <td class="actions-cell">
             <div class="row-actions">
               <button class="mini-btn" type="button" data-q-copy="${escapeHtml(r.id)}" title="نسخ نص الرسالة">نسخ الرسالة</button>
               ${toggleBtn}
@@ -498,11 +591,26 @@ function renderCampaignStatus() {
   $('#stat-skipped').textContent = stats.skipped;
   $('#stat-failed').textContent = stats.failed;
   $('#badge-pending').textContent = stats.pending;
+  updateMobileBadges();
 
   // Overall progress
   $('#overall-progress-label').textContent = `${stats.progressPct}% (${stats.processed} / ${stats.total})`;
   $('#overall-progress-fill').style.width = `${stats.progressPct}%`;
   updateEtaDisplays();
+
+  // Remaining before next cooldown
+  const cooldownHint = $('#cooldown-countdown-hint');
+  if (cooldownHint) {
+    if (state.settings.cooldownEnabled && c.state === 'running' && c.phase !== 'cooldown') {
+      const every = Math.max(1, Number(state.settings.cooldownEvery) || 10);
+      const sentSince = Number(c.sentSinceCooldown) || 0;
+      const left = Math.max(0, every - sentSince);
+      cooldownHint.textContent = `متبقي ${left} رسائل قبل الاستراحة القادمة`;
+      cooldownHint.classList.remove('hidden');
+    } else {
+      cooldownHint.classList.add('hidden');
+    }
+  }
 
   // Phase & Countdown
   const phaseTitles = {
@@ -531,7 +639,6 @@ function renderCampaignStatus() {
   pill.className = `pill ${pm.cls}`;
   pill.textContent = pm.txt;
 
-  // Recipient label
   if (c.currentRecipientPhone) {
     $('#runner-current-recipient').textContent = `المستلم الحالي: ${c.currentRecipientName || 'بدون اسم'} (+${c.currentRecipientPhone})`;
   } else {
@@ -563,7 +670,6 @@ function renderCampaignStatus() {
   const elapsedPct = total > 0 ? Math.round(((total - secs) / total) * 100) : 0;
   $('#timer-progress-fill').style.width = `${total > 0 ? elapsedPct : 0}%`;
 
-  // Control button visibility
   const isRunning = c.state === 'running';
   const isPaused = c.state === 'paused';
   $('#btn-run-start').classList.toggle('hidden', isRunning || isPaused);
@@ -686,6 +792,16 @@ function bindEvents() {
   });
   $('#header-wa-status').addEventListener('click', () => switchTab('connect'));
 
+  // Mobile Composer Write / Preview switch
+  $('#m-comp-edit').addEventListener('click', () => setComposerMobileView('edit'));
+  $('#m-comp-preview').addEventListener('click', () => setComposerMobileView('preview'));
+
+  // Dark / Light mode toggle
+  $('#btn-theme-toggle').addEventListener('click', () => {
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    applyTheme(isDark ? 'light' : 'dark');
+  });
+
   // Dismiss safety banner
   $('#btn-dismiss-banner').addEventListener('click', () => {
     $('#safety-banner').classList.add('hidden');
@@ -789,10 +905,51 @@ function bindEvents() {
     saveSettingsDebounced({ countryCode: cc });
   });
 
+  // Quick single-contact add
+  $('#btn-quick-add').addEventListener('click', async () => {
+    const phone = $('#qa-phone').value.trim();
+    const name = $('#qa-name').value.trim();
+    const product = $('#qa-product').value.trim();
+    const code = $('#qa-code').value.trim();
+    if (!phone) {
+      toast('أدخل رقم الهاتف أولاً', 'warn');
+      $('#qa-phone').focus();
+      return;
+    }
+    try {
+      const data = await api('/api/recipients/add-one', {
+        method: 'POST',
+        body: JSON.stringify({ phone, name, product, code, countryCode: getEffectiveCountryCode() }),
+      });
+      state.recipients = data.recipients || state.recipients;
+      state.campaign = data.campaign || state.campaign;
+      $('#qa-phone').value = '';
+      $('#qa-name').value = '';
+      $('#qa-product').value = '';
+      $('#qa-code').value = '';
+      renderContactsTable();
+      renderQueueTable();
+      renderCampaignStatus();
+      toast('تمت إضافة الرقم للقائمة ✅', 'success', 2000);
+    } catch (err) {
+      toast(err.message, 'error');
+    }
+  });
+
+  // Search inputs
+  $('#contacts-search').addEventListener('input', (ev) => {
+    state.contactsQuery = ev.target.value;
+    renderContactsTable();
+  });
+  $('#queue-search').addEventListener('input', (ev) => {
+    state.queueQuery = ev.target.value;
+    renderQueueTable();
+  });
+
   // Load sample contacts
   $('#btn-load-sample').addEventListener('click', () => {
     $('#contacts-textarea').value = SAMPLE_DATA_TEXT;
-    toast('تم تحميل بيانات تجريبية (تتضمن رقماً مكرراً وغير صالح لاختبار التنظيف)', 'default', 3000);
+    toast('تم تحميل بيانات تجريبية (تتضمن رقماً مكرراً وغير صالح)', 'default', 2800);
   });
 
   async function importContacts(replace) {
@@ -873,7 +1030,7 @@ function bindEvents() {
       return;
     }
     window.location.href = '/api/recipients/export';
-    toast('جاري تحميل تقرير CSV (UTF-8 BOM)...', 'success', 2200);
+    toast('جاري تحميل تقرير Excel (UTF-8 BOM)...', 'success', 2200);
   };
   $('#btn-export-csv-contacts').addEventListener('click', downloadReport);
   $('#btn-export-report').addEventListener('click', downloadReport);
@@ -884,9 +1041,10 @@ function bindEvents() {
     updateCharCounter();
     refreshPreview();
     state.settings.currentTemplate = editor.value;
+    setAutosaveLabel('جاري الحفظ...');
     if (state.templateSaveTimer) clearTimeout(state.templateSaveTimer);
     state.templateSaveTimer = setTimeout(() => {
-      saveSettingsDebounced({ currentTemplate: editor.value });
+      saveSettingsDebounced({ currentTemplate: editor.value }, true);
     }, 350);
   });
 
@@ -905,7 +1063,7 @@ function bindEvents() {
     });
   });
 
-  // Insert variable / spintax chips
+  // Insert variable / spintax / emoji chips
   $$('[data-insert]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const snippet = btn.dataset.insert;
@@ -919,6 +1077,38 @@ function bindEvents() {
 
   $('#btn-regen-preview').addEventListener('click', () => {
     refreshPreview();
+  });
+
+  $('#btn-copy-preview').addEventListener('click', () => {
+    if (!state.previewSampleText) {
+      toast('لا يوجد نص معاينة لنسخه', 'warn');
+      return;
+    }
+    copyText(state.previewSampleText, 'تم نسخ نص المعاينة');
+  });
+
+  // Real Test Send
+  $('#btn-test-send').addEventListener('click', async () => {
+    const phone = $('#test-send-phone').value.trim();
+    const text = editor.value.trim();
+    if (!text) {
+      toast('اكتب نص الرسالة أولاً', 'warn');
+      return;
+    }
+    const btn = $('#btn-test-send');
+    btn.disabled = true;
+    try {
+      const res = await api('/api/whatsapp/test-send', {
+        method: 'POST',
+        body: JSON.stringify({ phone, countryCode: getEffectiveCountryCode(), text }),
+      });
+      toast(`تم إرسال التجربة إلى +${res.phone} ✅`, 'success', 3200);
+    } catch (err) {
+      toast(err.message, 'error', 4000);
+      if (/ربط حساب واتساب/.test(err.message)) switchTab('connect');
+    } finally {
+      btn.disabled = false;
+    }
   });
 
   // Templates save/load/delete
@@ -1057,7 +1247,6 @@ function bindEvents() {
   // Runner Controls
   $('#btn-run-start').addEventListener('click', async () => {
     try {
-      // Ensure latest template is saved first
       await api('/api/settings', {
         method: 'PUT',
         body: JSON.stringify({ currentTemplate: $('#message-editor').value }),
@@ -1102,6 +1291,16 @@ function bindEvents() {
     try {
       await api('/api/campaign/reset', { method: 'POST' });
       toast('تمت إعادة ضبط القائمة بنجاح', 'success');
+    } catch (err) {
+      toast(err.message, 'error');
+    }
+  });
+
+  // Retry all failed
+  $('#btn-retry-failed').addEventListener('click', async () => {
+    try {
+      const res = await api('/api/recipients/retry-failed', { method: 'POST' });
+      toast(`تمت إعادة ${res.count} رقم فاشل إلى قائمة الانتظار`, 'success');
     } catch (err) {
       toast(err.message, 'error');
     }
@@ -1173,7 +1372,10 @@ function bindEvents() {
 /* ================= Bootstrap ================= */
 
 async function init() {
+  initThemeIcon();
   bindEvents();
+  setLinkMode('pairing');
+  setComposerMobileView('edit');
 
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('/sw.js').catch(() => {});

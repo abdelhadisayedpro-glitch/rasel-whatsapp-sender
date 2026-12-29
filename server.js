@@ -6,6 +6,7 @@ import { WhatsAppManager } from './lib/whatsapp.js';
 import { CampaignEngine } from './lib/campaign.js';
 import {
   COUNTRY_CODES,
+  cleanPhoneNumber,
   generateReportCsv,
   parseContactsInput,
   renderMessageTemplate,
@@ -145,6 +146,35 @@ app.post('/api/whatsapp/logout', async (req, res) => {
   }
 });
 
+app.post('/api/whatsapp/test-send', async (req, res) => {
+  try {
+    const { phone = '', countryCode, text = '' } = req.body || {};
+    if (whatsapp.status !== 'connected') {
+      return res.status(400).json({ ok: false, error: 'يرجى ربط حساب واتساب أولاً لإرسال رسالة تجريبية' });
+    }
+    const cc = countryCode || store.getSettings().countryCode || '20';
+    const parsed = cleanPhoneNumber(phone || whatsapp.user?.phone || '', cc);
+    if (!parsed.valid) {
+      return res.status(400).json({ ok: false, error: `رقم التجربة غير صالح: ${parsed.reason}` });
+    }
+    const sampleContact = store.getRecipients()[0] || {
+      phone: parsed.phone,
+      name: 'أحمد محمد',
+      product: 'باقة العناية المتكاملة',
+      code: 'SAVE15',
+    };
+    const template = String(text || store.getSettings().currentTemplate || '').trim();
+    if (!template) {
+      return res.status(400).json({ ok: false, error: 'اكتب نص الرسالة أولاً' });
+    }
+    const message = renderMessageTemplate(template, sampleContact);
+    await whatsapp.sendTextMessage(parsed.phone, message, { checkExists: false });
+    res.json({ ok: true, phone: parsed.phone, message });
+  } catch (err) {
+    res.status(400).json({ ok: false, error: err.message || 'فشل إرسال الرسالة التجريبية' });
+  }
+});
+
 // ---------------- Settings & Templates APIs ----------------
 
 app.put('/api/settings', (req, res) => {
@@ -220,6 +250,46 @@ app.post('/api/recipients/import', (req, res) => {
   } catch (err) {
     res.status(400).json({ ok: false, error: err.message || 'تعذر تحليل الأرقام' });
   }
+});
+
+app.post('/api/recipients/add-one', (req, res) => {
+  try {
+    const { phone = '', name = '', product = '', code = '', countryCode } = req.body || {};
+    const cc = countryCode || store.getSettings().countryCode || '20';
+    const cleaned = cleanPhoneNumber(phone, cc);
+    if (!cleaned.valid) {
+      return res.status(400).json({ ok: false, error: `الرقم غير صالح: ${cleaned.reason}` });
+    }
+    const existing = store.getRecipients();
+    if (existing.some((r) => r.phone === cleaned.phone)) {
+      return res.status(400).json({ ok: false, error: 'هذا الرقم موجود بالفعل في القائمة' });
+    }
+    const item = {
+      id: `${Date.now().toString(36)}_q_${Math.random().toString(36).slice(2, 7)}`,
+      phone: cleaned.phone,
+      name: String(name || '').trim(),
+      product: String(product || '').trim(),
+      code: String(code || '').trim(),
+      status: 'pending',
+      sentAt: null,
+      renderedMessage: '',
+      error: '',
+    };
+    store.appendRecipients([item]);
+    const recipients = store.getRecipients();
+    broadcast('recipients', { recipients });
+    broadcast('campaign', { campaign: campaign.getStatus(), soundEvent: null });
+    res.json({ ok: true, recipient: item, recipients, campaign: campaign.getStatus() });
+  } catch (err) {
+    res.status(400).json({ ok: false, error: err.message || 'تعذر إضافة الرقم' });
+  }
+});
+
+app.post('/api/recipients/retry-failed', (req, res) => {
+  const result = store.retryFailedRecipients();
+  broadcast('recipients', { recipients: result.recipients });
+  broadcast('campaign', { campaign: campaign.getStatus(), soundEvent: null });
+  res.json({ ok: true, count: result.count, recipients: result.recipients, campaign: campaign.getStatus() });
 });
 
 app.delete('/api/recipients', (req, res) => {

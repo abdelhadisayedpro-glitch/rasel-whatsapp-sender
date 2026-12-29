@@ -2,10 +2,11 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
   <title>راسل واتساب — الإرسال التلقائي الذكي عبر واتساب ويب</title>
-  <meta name="description" content="أداة عربية متكاملة لإرسال رسائل واتساب تلقائياً عبر WhatsApp Web (Baileys) مع QR وكود الاقتران، Spintax، CSV، وتحكم كامل بالوقت والحماية.">
-  <meta name="theme-color" content="#0b6e5f">
+  <meta name="description" content="تطبيق عربي متكامل للموبايل والكمبيوتر لإرسال رسائل واتساب تلقائياً عبر WhatsApp Web (Baileys) مع QR وكود الاقتران، Spintax، CSV، ووضع داكن.">
+  <meta name="theme-color" content="#0b6e5f" id="meta-theme-color">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="راسل واتساب">
@@ -15,6 +16,18 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('rasel_theme');
+        if (saved === 'dark' || (!saved && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+          document.documentElement.setAttribute('data-theme', 'dark');
+          var mt = document.getElementById('meta-theme-color');
+          if (mt) mt.setAttribute('content', '#111c18');
+        }
+      } catch (e) {}
+    })();
+  </script>
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
@@ -37,8 +50,11 @@
 
       <div class="topbar-actions">
         <button id="btn-install-pwa" class="btn btn-ghost btn-sm hidden" type="button" title="تثبيت التطبيق على الموبايل">
-          <span aria-hidden="true">📲</span>
           <span>تثبيت</span>
+        </button>
+
+        <button id="btn-theme-toggle" class="icon-btn" type="button" title="الوضع الداكن / الفاتح" aria-label="تبديل الوضع الداكن أو الفاتح">
+          <span id="theme-toggle-icon" aria-hidden="true">🌙</span>
         </button>
 
         <button id="btn-sound-quick" class="icon-btn" type="button" title="تشغيل / إيقاف الصوت" aria-label="تشغيل أو إيقاف الصوت">
@@ -75,9 +91,7 @@
       <div class="safety-banner-content">
         <span class="safety-icon" aria-hidden="true">⚠️</span>
         <p>
-          <strong>تنبيه استخدام آمن:</strong> الربط عبر واتساب ويب غير رسمي. لتقليل احتمالية حظر الرقم استخدم
-          <strong>الزمن العشوائي</strong> مع <strong>تنويع الرسائل (Spintax)</strong> و<strong>استراحة المجموعات</strong>،
-          وارسل فقط لجهات تعرفك أو وافقت على التواصل.
+          <strong>تنبيه استخدام آمن:</strong> الربط عبر واتساب ويب غير رسمي. استخدم <strong>الزمن العشوائي</strong> و<strong>تنويع الرسائل</strong> و<strong>استراحة المجموعات</strong> لتقليل خطر الحظر.
         </p>
       </div>
       <button id="btn-dismiss-banner" class="icon-btn icon-btn-xs" type="button" aria-label="إخفاء التنبيه">✕</button>
@@ -89,12 +103,11 @@
       <!-- ============ TAB 1: CONNECT ============ -->
       <section id="tab-connect" class="tab-panel active" aria-labelledby="heading-connect">
         <div class="grid-two connect-grid">
-          <!-- Connection Control Card -->
           <div class="card">
             <div class="card-head">
               <div>
                 <h2 id="heading-connect" class="card-title">ربط حساب واتساب العادي</h2>
-                <p class="card-desc">اتصال مباشر عبر WhatsApp Web باستخدام Baileys بدون Meta Business API.</p>
+                <p class="card-desc">اتصال مباشر عبر WhatsApp Web باستخدام Baileys.</p>
               </div>
               <span id="wa-state-pill" class="pill pill-neutral">غير متصل</span>
             </div>
@@ -105,10 +118,11 @@
               <div class="connected-meta">
                 <div class="connected-name" id="wa-user-name">حساب واتساب متصل</div>
                 <div class="connected-phone mono" id="wa-user-phone" dir="ltr">+20 —</div>
-                <div class="connected-note">الجلسة محفوظة تلقائياً على الخادم. يمكنك الآن تجهيز الأرقام وبدء الإرسال.</div>
+                <div class="connected-note">الجلسة محفوظة تلقائياً. يمكنك الآن تجهيز الأرقام وبدء الإرسال.</div>
               </div>
               <div class="connected-actions">
                 <button class="btn btn-primary" type="button" data-goto="contacts">إدارة الأرقام</button>
+                <button class="btn btn-secondary" type="button" data-goto="composer">الرسالة</button>
                 <button class="btn btn-secondary" type="button" data-goto="runner">لوحة الإرسال</button>
                 <button id="btn-wa-reconnect" class="btn btn-ghost" type="button">إعادة الربط</button>
                 <button id="btn-wa-logout" class="btn btn-danger-soft" type="button">تسجيل الخروج</button>
@@ -118,17 +132,40 @@
             <!-- Disconnected / Linking View -->
             <div id="wa-link-box">
               <div class="segmented" role="tablist" aria-label="طريقة الربط">
-                <button id="mode-btn-qr" class="seg-btn active" type="button" role="tab" aria-selected="true">
-                  مسح QR Code
+                <button id="mode-btn-pairing" class="seg-btn active" type="button" role="tab" aria-selected="true">
+                  كود اقتران (موبايل واحد)
                 </button>
-                <button id="mode-btn-pairing" class="seg-btn" type="button" role="tab" aria-selected="false">
-                  كود اقتران (8 أرقام)
+                <button id="mode-btn-qr" class="seg-btn" type="button" role="tab" aria-selected="false">
+                  مسح QR Code
                 </button>
               </div>
 
+              <!-- Pairing Code Panel (default on mobile-first app) -->
+              <div id="link-panel-pairing" class="link-panel">
+                <p class="hint-text">
+                  أدخل رقم واتساب الخاص بك، ثم انسخ الكود وضعه في:
+                  <strong>واتساب ← ⋮ ← الأجهزة المرتبطة ← ربط جهاز ← الربط برقم الهاتف بدلاً من ذلك</strong>.
+                </p>
+
+                <div class="field-group">
+                  <label for="pairing-phone-input">رقم واتساب المراد ربطه</label>
+                  <div class="phone-input-row">
+                    <input id="pairing-phone-input" class="input mono" type="tel" inputmode="tel" dir="ltr" placeholder="201012345678">
+                    <button id="btn-start-pairing" class="btn btn-primary" type="button">طلب الكود</button>
+                  </div>
+                  <small class="field-hint">كود الدولة الافتراضي الحالي: <span id="pairing-cc-hint" class="mono" dir="ltr">+20</span></small>
+                </div>
+
+                <div id="pairing-code-box" class="pairing-code-box hidden">
+                  <span class="pairing-code-label">أدخل هذا الكود داخل واتساب الآن:</span>
+                  <div class="pairing-code-value mono" id="pairing-code-text" dir="ltr">---- ----</div>
+                  <button id="btn-copy-pairing" class="btn btn-secondary btn-sm" type="button">نسخ الكود</button>
+                </div>
+              </div>
+
               <!-- QR Panel -->
-              <div id="link-panel-qr" class="link-panel">
-                <p class="hint-text">مناسب عند فتح الأداة من الكمبيوتر أو جهاز ثانٍ. افتح واتساب ← الأجهزة المرتبطة ← ربط جهاز.</p>
+              <div id="link-panel-qr" class="link-panel hidden">
+                <p class="hint-text">مناسب عند فتح الأداة من كمبيوتر أو جهاز ثانٍ. افتح واتساب ← الأجهزة المرتبطة ← ربط جهاز.</p>
                 <div class="qr-stage">
                   <div id="qr-placeholder" class="qr-placeholder">
                     <span class="qr-placeholder-icon" aria-hidden="true">📷</span>
@@ -143,29 +180,6 @@
                 <div class="action-row">
                   <button id="btn-start-qr" class="btn btn-primary btn-block" type="button">توليد QR Code للربط</button>
                   <button id="btn-cancel-link" class="btn btn-ghost hidden" type="button">إلغاء</button>
-                </div>
-              </div>
-
-              <!-- Pairing Code Panel -->
-              <div id="link-panel-pairing" class="link-panel hidden">
-                <p class="hint-text">
-                  مثالي من <strong>موبايل واحد</strong> بدون جهاز ثانٍ! أدخل رقم واتساب الخاص بك بكود الدولة، ثم أدخل الكود الظاهر في:
-                  واتساب ← الأجهزة المرتبطة ← ربط جهاز ← <strong>الربط برقم الهاتف بدلاً من ذلك</strong>.
-                </p>
-
-                <div class="field-group">
-                  <label for="pairing-phone-input">رقم واتساب المراد ربطه</label>
-                  <div class="phone-input-row">
-                    <input id="pairing-phone-input" class="input mono" type="tel" inputmode="tel" dir="ltr" placeholder="201012345678">
-                    <button id="btn-start-pairing" class="btn btn-primary" type="button">طلب الكود</button>
-                  </div>
-                  <small class="field-hint">يتم استخدام كود الدولة الافتراضي المحدد في قسم الأرقام (حالياً <span id="pairing-cc-hint" class="mono" dir="ltr">+20</span>).</small>
-                </div>
-
-                <div id="pairing-code-box" class="pairing-code-box hidden">
-                  <span class="pairing-code-label">أدخل هذا الكود داخل واتساب الآن:</span>
-                  <div class="pairing-code-value mono" id="pairing-code-text" dir="ltr">---- ----</div>
-                  <button id="btn-copy-pairing" class="btn btn-secondary btn-sm" type="button">نسخ الكود</button>
                 </div>
               </div>
 
@@ -184,28 +198,28 @@
                 <span class="step-num">1</span>
                 <div>
                   <strong>اربط حساب واتساب</strong>
-                  <p>استخدم QR من كمبيوتر أو كود الاقتران من نفس الموبايل. الجلسة تُحفظ تلقائياً.</p>
+                  <p>استخدم كود الاقتران من نفس الموبايل أو QR من جهاز آخر.</p>
                 </div>
               </li>
               <li class="step-item" id="step-check-contacts">
                 <span class="step-num">2</span>
                 <div>
                   <strong>أضف قائمة الأرقام</strong>
-                  <p>الصق الأرقام أو استورد ملف CSV مع تنظيف تلقائي وإزالة المكرر.</p>
+                  <p>الصق الأرقام أو استورد CSV أو أضف رقماً يدوياً بسرعة.</p>
                 </div>
               </li>
               <li class="step-item" id="step-check-template">
                 <span class="step-num">3</span>
                 <div>
-                  <strong>جهّز الرسالة والتنويع</strong>
-                  <p>استخدم متغيرات <code>{name}</code> و<code>{المنتج}</code> مع <code>Spintax</code> وتأكد من المعاينة.</p>
+                  <strong>جهّز الرسالة وجرّبها</strong>
+                  <p>أضف تنويع Spintax وإيموجي وأرسل تجربة لرقمك قبل الحملة.</p>
                 </div>
               </li>
               <li class="step-item" id="step-check-run">
                 <span class="step-num">4</span>
                 <div>
                   <strong>اضبط الزمن وابدأ الإرسال</strong>
-                  <p>اختر زمن عشوائي واستراحة تلقائية بين المجموعات وتابع العداد والتقرير لحظياً.</p>
+                  <p>تابع العداد والاستراحة التلقائية وصدّر تقرير Excel.</p>
                 </div>
               </li>
             </ol>
@@ -232,7 +246,7 @@
             <div class="card-head">
               <div>
                 <h2 id="heading-contacts" class="card-title">إدخال واستيراد الأرقام</h2>
-                <p class="card-desc">الصق الأرقام (سطر لكل رقم) أو استورد ملف CSV بترميز UTF-8.</p>
+                <p class="card-desc">الصق قائمة أرقام، استورد CSV، أو أضف عميلاً واحداً بسرعة.</p>
               </div>
             </div>
 
@@ -253,27 +267,43 @@
 
               <div class="field-group hidden" id="custom-cc-wrap">
                 <label for="custom-cc-input">أدخل كود الدولة</label>
-                <input id="custom-cc-input" class="input mono" type="tel" dir="ltr" placeholder="مثال: 213 أو 964">
+                <input id="custom-cc-input" class="input mono" type="tel" dir="ltr" placeholder="213">
               </div>
             </div>
 
+            <!-- Quick Single Add -->
+            <details class="quick-add-box">
+              <summary><span>+ إضافة رقم واحد بسرعة</span><span class="summary-chevron" aria-hidden="true">▾</span></summary>
+              <div class="quick-add-body">
+                <div class="form-row-2">
+                  <input id="qa-phone" class="input mono" type="tel" inputmode="tel" dir="ltr" placeholder="01012345678">
+                  <input id="qa-name" class="input" type="text" placeholder="الاسم (اختياري)">
+                </div>
+                <div class="form-row-2">
+                  <input id="qa-product" class="input" type="text" placeholder="المنتج (اختياري)">
+                  <input id="qa-code" class="input mono" type="text" dir="ltr" placeholder="SAVE15">
+                </div>
+                <button id="btn-quick-add" class="btn btn-secondary btn-block" type="button">إضافة العميل للقائمة</button>
+              </div>
+            </details>
+
             <div class="field-group">
               <div class="label-row">
-                <label for="contacts-textarea">الأرقام (الصيغة الاختيارية: رقم الهاتف, الاسم, المنتج, الكود)</label>
+                <label for="contacts-textarea">لصق عدة أرقام (رقم, اسم, منتج, كود)</label>
                 <button id="btn-load-sample" class="link-btn" type="button">تحميل بيانات تجريبية</button>
               </div>
               <textarea
                 id="contacts-textarea"
                 class="textarea textarea-mono"
-                rows="8"
-                placeholder="٠١٠١٢٣٤٥٦٧٨, أحمد محمد, باقة العناية, SAVE15&#10;011-9876-5432, سارة علي, عرض الصيف, SUM20&#10;+20 12 3456 7890, عمر خالد"
+                rows="6"
+                placeholder="٠١٠١٢٣٤٥٦٧٨, أحمد محمد, باقة العناية, SAVE15&#10;011-9876-5432, سارة علي, عرض الصيف, SUM20"
               ></textarea>
-              <small class="field-hint">يتم تحويل الأرقام العربية (٠١٢٣...) لإنجليزية، وحذف المسافات والرموز، وتحويل 010... إلى 2010... تلقائياً.</small>
+              <small class="field-hint">يحوّل الأرقام العربية لإنجليزية، ويحذف المسافات، ويضيف كود الدولة تلقائياً.</small>
             </div>
 
             <div class="import-actions">
-              <button id="btn-parse-add" class="btn btn-primary" type="button">تنظيف وإضافة للقائمة</button>
-              <button id="btn-parse-replace" class="btn btn-secondary" type="button">استبدال القائمة الحالية</button>
+              <button id="btn-parse-add" class="btn btn-primary" type="button">تنظيف وإضافة</button>
+              <button id="btn-parse-replace" class="btn btn-secondary" type="button">استبدال القائمة</button>
               <label class="btn btn-ghost file-btn" for="csv-file-input">
                 <span>استيراد CSV</span>
                 <input id="csv-file-input" type="file" accept=".csv,.txt,text/csv,text/plain" hidden>
@@ -289,7 +319,7 @@
                 </div>
                 <div class="counter-box counter-warn">
                   <span class="counter-num" id="imp-dup">0</span>
-                  <span class="counter-lbl">مكرر (تم تجاهله)</span>
+                  <span class="counter-lbl">مكرر</span>
                 </div>
                 <div class="counter-box counter-bad">
                   <span class="counter-num" id="imp-invalid">0</span>
@@ -309,16 +339,20 @@
             <div class="card-head">
               <div>
                 <h2 class="card-title">القائمة الحالية (<span id="contacts-total-count">0</span>)</h2>
-                <p class="card-desc">الأرقام الجاهزة للإرسال التلقائي مع بيانات كل عميل.</p>
+                <p class="card-desc">الأرقام الجاهزة للإرسال التلقائي.</p>
               </div>
               <div class="card-head-actions">
                 <button id="btn-export-csv-contacts" class="btn btn-secondary btn-sm" type="button">تصدير CSV</button>
-                <button id="btn-clear-contacts" class="btn btn-danger-soft btn-sm" type="button">مسح القائمة</button>
+                <button id="btn-clear-contacts" class="btn btn-danger-soft btn-sm" type="button">مسح</button>
               </div>
             </div>
 
+            <div class="search-wrap">
+              <input id="contacts-search" class="input input-search" type="search" placeholder="ابحث بالاسم أو الرقم أو الكود...">
+            </div>
+
             <div class="table-wrap compact-table-wrap">
-              <table class="data-table">
+              <table class="data-table responsive-cards-table">
                 <thead>
                   <tr>
                     <th>#</th>
@@ -341,13 +375,19 @@
 
       <!-- ============ TAB 3: COMPOSER & TEMPLATES ============ -->
       <section id="tab-composer" class="tab-panel" aria-labelledby="heading-composer">
+        <!-- Mobile Quick Switcher: Write / Preview -->
+        <div class="mobile-composer-switch" role="tablist" aria-label="عرض المحرر أو المعاينة">
+          <button id="m-comp-edit" class="seg-btn active" type="button">كتابة الرسالة</button>
+          <button id="m-comp-preview" class="seg-btn" type="button">معاينة واتساب</button>
+        </div>
+
         <div class="grid-two composer-grid">
           <!-- Editor Card -->
-          <div class="card">
+          <div id="composer-editor-card" class="card">
             <div class="card-head">
               <div>
                 <h2 id="heading-composer" class="card-title">محرر الرسالة والتنويع</h2>
-                <p class="card-desc">اكتب رسالتك مع متغيرات ديناميكية وتنويع تلقائي (Spintax).</p>
+                <p class="card-desc">متغيرات ديناميكية، Spintax، تنسيق واتساب، وإيموجي سريع.</p>
               </div>
               <span id="char-counter" class="pill pill-neutral mono">0 حرف</span>
             </div>
@@ -361,23 +401,51 @@
                 <button class="tool-btn" type="button" data-wrap="```" title="نص برمجي"><code>{}</code></button>
               </div>
               <div class="toolbar-divider" aria-hidden="true"></div>
-              <div class="toolbar-group" aria-label="إدراج متغيرات وتنويع">
-                <button class="chip-btn" type="button" data-insert="{name}">+ الاسم {name}</button>
-                <button class="chip-btn" type="button" data-insert="{المنتج}">+ {المنتج}</button>
-                <button class="chip-btn" type="button" data-insert="{الكود}">+ {الكود}</button>
-                <button class="chip-btn chip-btn-accent" type="button" data-insert="{أهلاً|السلام عليكم|مرحباً}">+ تنويع تحية</button>
+              <div class="toolbar-group chips-scroll" aria-label="إدراج متغيرات وتنويع">
+                <button class="chip-btn" type="button" data-insert="{name}">+ الاسم</button>
+                <button class="chip-btn" type="button" data-insert="{المنتج}">+ المنتج</button>
+                <button class="chip-btn" type="button" data-insert="{الكود}">+ الكود</button>
+                <button class="chip-btn chip-btn-accent" type="button" data-insert="{أهلاً|السلام عليكم|مرحباً}">+ تحية منوّعة</button>
+                <button class="chip-btn chip-btn-accent" type="button" data-insert="{يسعدنا خدمتك|نتشرف بتواصلك|أهلاً بك معنا}">+ مقدمة منوّعة</button>
+                <button class="chip-btn chip-btn-accent" type="button" data-insert="{رد علينا لأي استفسار|تواصل معنا في أي وقت|جاهزون لمساعدتك}">+ ختام منوّع</button>
               </div>
+            </div>
+
+            <!-- Quick Emoji Row -->
+            <div class="emoji-bar" aria-label="إيموجي سريع">
+              <button class="emoji-btn" type="button" data-insert="👋">👋</button>
+              <button class="emoji-btn" type="button" data-insert="✨">✨</button>
+              <button class="emoji-btn" type="button" data-insert="🔥">🔥</button>
+              <button class="emoji-btn" type="button" data-insert="🎉">🎉</button>
+              <button class="emoji-btn" type="button" data-insert="🏷️">🏷️</button>
+              <button class="emoji-btn" type="button" data-insert="✅">✅</button>
+              <button class="emoji-btn" type="button" data-insert="💙">💙</button>
+              <button class="emoji-btn" type="button" data-insert="🙏">🙏</button>
+              <button class="emoji-btn" type="button" data-insert="📩">📩</button>
+              <button class="emoji-btn" type="button" data-insert="📞">📞</button>
             </div>
 
             <textarea
               id="message-editor"
               class="textarea editor-textarea"
-              rows="9"
+              rows="8"
               placeholder="{أهلاً|السلام عليكم|مرحباً} *{name}* ✨&#10;&#10;تفاصيل *{المنتج}* جاهزة، وكودك هو: *{الكود}*"
             ></textarea>
 
-            <div class="hint-strip">
-              يدعم: <code>{name}</code>، <code>{المنتج}</code> أو <code>{product}</code>، <code>{الكود}</code> أو <code>{code}</code>، وأي صيغة تنويع مثل <code>{خيار1|خيار2|خيار3}</code>.
+            <div class="editor-status-row">
+              <span class="hint-strip">
+                المتغيرات: <code>{name}</code> <code>{المنتج}</code> <code>{الكود}</code>
+              </span>
+              <span id="autosave-indicator" class="autosave-badge">تم الحفظ ✓</span>
+            </div>
+
+            <!-- Test Send Box -->
+            <div class="test-send-box">
+              <div class="section-subtitle">إرسال رسالة تجريبية قبل الحملة</div>
+              <div class="phone-input-row">
+                <input id="test-send-phone" class="input mono" type="tel" inputmode="tel" dir="ltr" placeholder="اتركه فارغاً للإرسال لرقمك المربوط">
+                <button id="btn-test-send" class="btn btn-secondary" type="button">إرسال تجربة</button>
+              </div>
             </div>
 
             <!-- Templates Library -->
@@ -396,13 +464,16 @@
           </div>
 
           <!-- Live WhatsApp Preview Card -->
-          <div class="card preview-card">
+          <div id="composer-preview-card" class="card preview-card mobile-comp-hidden">
             <div class="card-head">
               <div>
                 <h2 class="card-title">معاينة حية (فقاعة واتساب)</h2>
                 <p id="preview-contact-label" class="card-desc">يتم العرض باستخدام مثال افتراضي</p>
               </div>
-              <button id="btn-regen-preview" class="btn btn-secondary btn-sm" type="button">توليد عينة أخرى</button>
+              <div class="card-head-actions">
+                <button id="btn-copy-preview" class="btn btn-ghost btn-sm" type="button">نسخ</button>
+                <button id="btn-regen-preview" class="btn btn-secondary btn-sm" type="button">عينة أخرى</button>
+              </div>
             </div>
 
             <div class="wa-mockup">
@@ -425,7 +496,7 @@
             </div>
 
             <div class="preview-footer-tip">
-              كل رقم في القائمة سيحصل تلقائياً على عينة مختلفة من الـ Spintax مع تعويض اسمه ومنتجه وكوده الفعلي.
+              كل رقم في القائمة يحصل تلقائياً على صيغة مختلفة من Spintax مع تعويض بياناته الفعلية.
             </div>
           </div>
         </div>
@@ -457,6 +528,7 @@
                   المستلم الحالي: —
                 </div>
                 <p id="runner-last-event" class="runner-event-text">تأكد من ربط واتساب وإضافة الأرقام ثم اضغط "ابدأ الإرسال".</p>
+                <div id="cooldown-countdown-hint" class="cooldown-chip hidden">متبقي — رسائل قبل الاستراحة القادمة</div>
                 <div id="runner-error-alert" class="inline-alert inline-alert-error hidden" role="alert"></div>
               </div>
             </div>
@@ -465,8 +537,8 @@
               <button id="btn-run-start" class="btn btn-primary btn-lg" type="button">ابدأ الإرسال</button>
               <button id="btn-run-pause" class="btn btn-secondary btn-lg hidden" type="button">إيقاف مؤقت</button>
               <button id="btn-run-resume" class="btn btn-primary btn-lg hidden" type="button">استكمال</button>
-              <button id="btn-run-skip" class="btn btn-ghost" type="button">تخطي الحالي / الاستراحة</button>
-              <button id="btn-run-reset" class="btn btn-danger-soft" type="button">إعادة ضبط القائمة</button>
+              <button id="btn-run-skip" class="btn btn-ghost" type="button">تخطي الحالي</button>
+              <button id="btn-run-reset" class="btn btn-danger-soft" type="button">إعادة ضبط</button>
             </div>
           </div>
 
@@ -518,12 +590,12 @@
           </div>
         </div>
 
-        <!-- Timing & Anti-Ban Settings Card (Collapsible on mobile, clean grid) -->
-        <details class="card settings-accordion" open>
+        <!-- Timing & Anti-Ban Settings Card -->
+        <details class="card settings-accordion">
           <summary class="card-head accordion-summary">
             <div>
-              <h2 class="card-title">إعدادات زمن الإرسال والحماية والصوت</h2>
-              <p class="card-desc">تحكم كامل في الفواصل الزمنية والاستراحات التلقائية والتنبيه الصوتي.</p>
+              <h2 class="card-title">إعدادات الزمن والحماية والصوت</h2>
+              <p class="card-desc">اضبط الفاصل العشوائي أو الثابت واستراحة المجموعات.</p>
             </div>
             <span class="summary-chevron" aria-hidden="true">▾</span>
           </summary>
@@ -540,7 +612,6 @@
                   <button id="delay-mode-random" class="seg-btn active" type="button">زمن عشوائي</button>
                 </div>
 
-                <!-- Fixed Controls -->
                 <div id="delay-fixed-panel" class="delay-panel hidden">
                   <div class="slider-num-row">
                     <input id="fixed-delay-range" type="range" min="1" max="180" value="15">
@@ -558,7 +629,6 @@
                   </div>
                 </div>
 
-                <!-- Random Controls -->
                 <div id="delay-random-panel" class="delay-panel">
                   <div class="form-row-2">
                     <div class="field-group-compact">
@@ -582,13 +652,13 @@
               <!-- Batch Cooldown -->
               <div class="setting-block">
                 <div class="setting-block-head">
-                  <strong>استراحة المجموعات (Batch Cooldown)</strong>
+                  <strong>استراحة المجموعات</strong>
                   <label class="switch">
                     <input id="cooldown-enabled" type="checkbox" checked>
                     <span class="switch-slider"></span>
                   </label>
                 </div>
-                <p class="hint-text">أخذ استراحة تلقائية لحماية الرقم بعد إرسال عدد معين من الرسائل.</p>
+                <p class="hint-text">أخذ استراحة تلقائية لحماية الرقم بعد عدد معين من الرسائل.</p>
                 <div class="form-row-2">
                   <div class="field-group-compact">
                     <label for="cooldown-every-input">بعد كل (رقم)</label>
@@ -612,7 +682,7 @@
                   <strong>التنبيه الصوتي والتحقق</strong>
                 </div>
                 <div class="toggle-row">
-                  <span>تنبيه صوتي عند انتهاء العداد أو الاستراحة أو القائمة</span>
+                  <span>تنبيه صوتي عند انتهاء العداد أو الاستراحة</span>
                   <label class="switch">
                     <input id="sound-enabled" type="checkbox" checked>
                     <span class="switch-slider"></span>
@@ -626,7 +696,7 @@
                   </label>
                 </div>
                 <div class="sound-test-row">
-                  <button id="btn-test-sound" class="btn btn-secondary btn-sm" type="button">تجربة الصوت 🔊</button>
+                  <button id="btn-test-sound" class="btn btn-secondary btn-sm" type="button">تجربة الصوت</button>
                   <span id="eta-inline-summary" class="hint-text">الوقت الكلي: 0 ث</span>
                 </div>
               </div>
@@ -639,11 +709,16 @@
           <div class="card-head queue-head">
             <div>
               <h2 class="card-title">قائمة الانتظار والتقرير</h2>
-              <p class="card-desc">فلتر حسب الحالة، انسخ الرسالة الفعلية، تخطَّ أو أعد محاولة أي رقم.</p>
+              <p class="card-desc">فلتر وبحث سريع مع إجراءات لكل رقم.</p>
             </div>
-            <div class="queue-tools">
-              <button id="btn-export-report" class="btn btn-primary btn-sm" type="button">تصدير تقرير CSV (Excel)</button>
+            <div class="card-head-actions">
+              <button id="btn-retry-failed" class="btn btn-secondary btn-sm hidden" type="button">إعادة الفاشل (<span id="retry-failed-count">0</span>)</button>
+              <button id="btn-export-report" class="btn btn-primary btn-sm" type="button">تصدير Excel</button>
             </div>
+          </div>
+
+          <div class="search-wrap">
+            <input id="queue-search" class="input input-search" type="search" placeholder="ابحث في قائمة الانتظار...">
           </div>
 
           <div class="filter-bar" role="tablist" aria-label="فلتر الحالة">
@@ -655,7 +730,7 @@
           </div>
 
           <div class="table-wrap">
-            <table class="data-table queue-table">
+            <table class="data-table queue-table responsive-cards-table">
               <thead>
                 <tr>
                   <th>#</th>
@@ -677,22 +752,46 @@
       </section>
     </main>
 
-    <!-- Mobile Sticky Bottom Nav -->
+    <!-- Mobile Sticky Bottom Nav with Crisp SVG Icons -->
     <nav class="mobile-bottom-nav" aria-label="تنقل الموبايل">
       <button class="mobile-tab active" data-tab="connect" type="button">
-        <span class="m-icon" aria-hidden="true">🔗</span>
+        <span class="m-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="21" height="21">
+            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+          </svg>
+        </span>
         <span>الربط</span>
       </button>
       <button class="mobile-tab" data-tab="contacts" type="button">
-        <span class="m-icon" aria-hidden="true">📋</span>
+        <span class="m-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="21" height="21">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+            <circle cx="9" cy="7" r="4"/>
+            <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+          </svg>
+          <span id="m-badge-contacts" class="m-nav-badge hidden">0</span>
+        </span>
         <span>الأرقام</span>
       </button>
       <button class="mobile-tab" data-tab="composer" type="button">
-        <span class="m-icon" aria-hidden="true">✍️</span>
+        <span class="m-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="21" height="21">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+            <path d="M8 10h8"/>
+            <path d="M8 14h5"/>
+          </svg>
+        </span>
         <span>الرسالة</span>
       </button>
       <button class="mobile-tab" data-tab="runner" type="button">
-        <span class="m-icon" aria-hidden="true">▶️</span>
+        <span class="m-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="21" height="21">
+            <polygon points="5 3 19 12 5 21 5 3"/>
+          </svg>
+          <span id="m-badge-pending" class="m-nav-badge m-nav-badge-green hidden">0</span>
+        </span>
         <span>التشغيل</span>
       </button>
     </nav>
