@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rasel-wa-shell-v3';
+const CACHE_NAME = 'rasel-wa-shell-v4';
 const SHELL_ASSETS = [
   '/',
   '/index.html',

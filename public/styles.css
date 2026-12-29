@@ -2385,3 +2385,224 @@ label {
     max-width: none;
   }
 }
+
+/* ================= v3 Components ================= */
+.wa-shortcut-tip {
+  margin-top: 12px;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--primary-soft);
+  border: 1px solid var(--primary-border);
+  color: var(--text-secondary);
+  font-size: 0.79rem;
+  line-height: 1.5;
+}
+
+.counter-strip-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.counter-muted {
+  background: var(--surface-alt);
+  border-color: var(--border-strong);
+  color: var(--text-secondary);
+}
+
+.blacklist-body,
+.history-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.blacklist-list,
+.history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+.blacklist-item,
+.history-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  min-width: 0;
+}
+
+.history-item {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.history-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.history-name {
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.history-date {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.history-stats-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.history-pills {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+/* Media Attachment Box */
+.media-box {
+  margin-top: 12px;
+  padding: 12px;
+  background: var(--surface-alt);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.media-preview-strip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 7px 9px;
+}
+
+.media-thumb {
+  width: 44px;
+  height: 44px;
+  border-radius: 7px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.media-pdf-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 7px;
+  background: var(--danger-soft);
+  color: var(--danger);
+  border: 1px solid var(--danger-border);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.media-meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.media-name {
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.media-size {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+/* Rotation bar & template checkbox */
+.rotation-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.rotation-toggle-lbl {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.tpl-rot-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.73rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+  padding: 4px 7px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.tpl-rot-check input {
+  accent-color: var(--primary);
+}
+
+/* Bubble Media Preview */
+.wa-bubble-img {
+  width: 100%;
+  max-height: 210px;
+  object-fit: cover;
+  border-radius: 8px;
+  margin-bottom: 7px;
+  display: block;
+}
+
+.wa-bubble-doc {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  margin-bottom: 7px;
+  background: rgba(0, 0, 0, 0.08);
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 680px) {
+  .counter-strip-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .blacklist-body .phone-input-row {
+    flex-direction: column;
+  }
+}

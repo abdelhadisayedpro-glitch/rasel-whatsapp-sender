@@ -234,6 +234,10 @@
                 <span id="session-saved-text" class="meta-val">غير محفوظة</span>
               </div>
             </div>
+
+            <div class="wa-shortcut-tip">
+              <span>⚡ <strong>اختصار Termux:</strong> بعد التشغيل مرة بـ <code>start.sh</code>، افتح Termux واكتب <code>wa</code> فقط لتشغيل التطبيق!</span>
+            </div>
           </div>
         </div>
       </section>
@@ -312,7 +316,7 @@
 
             <!-- Parse Summary Counters -->
             <div id="import-report" class="import-report hidden">
-              <div class="counter-strip">
+              <div class="counter-strip counter-strip-4">
                 <div class="counter-box counter-good">
                   <span class="counter-num" id="imp-valid">0</span>
                   <span class="counter-lbl">صالح</span>
@@ -325,10 +329,14 @@
                   <span class="counter-num" id="imp-invalid">0</span>
                   <span class="counter-lbl">غير صالح</span>
                 </div>
+                <div class="counter-box counter-muted">
+                  <span class="counter-num" id="imp-blacklisted">0</span>
+                  <span class="counter-lbl">مستبعد</span>
+                </div>
               </div>
               <p id="imp-header-note" class="hint-text hidden">تم التعرف على صف العناوين وتجاهله تلقائياً.</p>
               <details id="imp-details" class="details-box hidden">
-                <summary>عرض الأرقام المكررة أو غير الصالحة</summary>
+                <summary>عرض الأرقام المكررة أو المستبعدة أو غير الصالحة</summary>
                 <div id="imp-details-body" class="details-body"></div>
               </details>
             </div>
@@ -371,6 +379,26 @@
             </div>
           </div>
         </div>
+
+        <!-- Blacklist / Do-Not-Message Card -->
+        <details class="card settings-accordion" id="blacklist-card">
+          <summary class="card-head accordion-summary">
+            <div>
+              <h2 class="card-title">قائمة الاستبعاد / عدم الإزعاج (<span id="blacklist-count">0</span>)</h2>
+              <p class="card-desc">أي رقم هنا يتم تجاهله تلقائياً عند الاستيراد وأثناء الإرسال.</p>
+            </div>
+            <span class="summary-chevron" aria-hidden="true">▾</span>
+          </summary>
+
+          <div class="blacklist-body">
+            <div class="phone-input-row">
+              <input id="blacklist-phone-input" class="input mono" type="tel" inputmode="tel" dir="ltr" placeholder="01012345678">
+              <input id="blacklist-note-input" class="input" type="text" placeholder="سبب / ملاحظة (اختياري)">
+              <button id="btn-blacklist-add" class="btn btn-danger-soft" type="button">إضافة للاستبعاد</button>
+            </div>
+            <div id="blacklist-list" class="blacklist-list"></div>
+          </div>
+        </details>
       </section>
 
       <!-- ============ TAB 3: COMPOSER & TEMPLATES ============ -->
@@ -439,6 +467,27 @@
               <span id="autosave-indicator" class="autosave-badge">تم الحفظ ✓</span>
             </div>
 
+            <!-- Media Attachment Box (Image / PDF) -->
+            <div class="media-box">
+              <div class="setting-block-head">
+                <strong>📎 إرفاق صورة أو ملف PDF (اختياري)</strong>
+                <label class="btn btn-secondary btn-sm file-btn" for="media-file-input">
+                  <span>اختر ملف</span>
+                  <input id="media-file-input" type="file" accept="image/*,application/pdf" hidden>
+                </label>
+              </div>
+              <div id="media-preview-strip" class="media-preview-strip hidden">
+                <img id="media-thumb" class="media-thumb hidden" alt="معاينة المرفق">
+                <span id="media-pdf-icon" class="media-pdf-icon hidden" aria-hidden="true">PDF</span>
+                <div class="media-meta">
+                  <div id="media-name" class="media-name">—</div>
+                  <div id="media-size" class="media-size mono">—</div>
+                </div>
+                <button id="btn-remove-media" class="mini-btn mini-btn-danger" type="button">حذف</button>
+              </div>
+              <small class="field-hint">يتبعت مع نص الرسالة كـ Caption (الحد الأقصى 15 ميجابايت).</small>
+            </div>
+
             <!-- Test Send Box -->
             <div class="test-send-box">
               <div class="section-subtitle">إرسال رسالة تجريبية قبل الحملة</div>
@@ -448,10 +497,20 @@
               </div>
             </div>
 
-            <!-- Templates Library -->
+            <!-- Templates Library + Multi-Template Rotation -->
             <div class="templates-section">
-              <div class="section-subtitle-row">
-                <h3 class="section-subtitle">مكتبة القوالب المحفوظة</h3>
+              <div class="rotation-bar">
+                <div>
+                  <h3 class="section-subtitle" style="margin:0;">مكتبة القوالب المحفوظة</h3>
+                  <small class="field-hint">فعّل التدوير لاختيار أكثر من قالب يبدّل بينهم تلقائياً.</small>
+                </div>
+                <label class="rotation-toggle-lbl">
+                  <span>تدوير تلقائي (<span id="rotation-count">0</span>)</span>
+                  <span class="switch">
+                    <input id="rotation-enabled" type="checkbox">
+                    <span class="switch-slider"></span>
+                  </span>
+                </label>
               </div>
 
               <div class="save-template-row">
@@ -486,6 +545,8 @@
               </div>
               <div class="wa-mockup-chat">
                 <div class="wa-bubble wa-bubble-out">
+                  <img id="wa-bubble-img" class="wa-bubble-img hidden" alt="صورة مرفقة">
+                  <div id="wa-bubble-doc" class="wa-bubble-doc hidden">📄 <span id="wa-bubble-doc-name">file.pdf</span></div>
                   <div id="wa-preview-body" class="wa-bubble-text">اكتب نص الرسالة لمشاهدة المعاينة الحية هنا...</div>
                   <div class="wa-bubble-meta">
                     <span id="wa-preview-time" class="mono">10:30</span>
@@ -700,6 +761,72 @@
                   <span id="eta-inline-summary" class="hint-text">الوقت الكلي: 0 ث</span>
                 </div>
               </div>
+
+              <!-- Human Typing Simulation -->
+              <div class="setting-block">
+                <div class="setting-block-head">
+                  <strong>⌨️ محاكاة "يكتب الآن..."</strong>
+                  <label class="switch">
+                    <input id="typing-enabled" type="checkbox" checked>
+                    <span class="switch-slider"></span>
+                  </label>
+                </div>
+                <p class="hint-text">يظهر للعميل حالة الكتابة قبل الإرسال لتقليل خطر الحظر.</p>
+                <div class="form-row-2">
+                  <div class="field-group-compact">
+                    <label for="typing-min-input">من (ث)</label>
+                    <input id="typing-min-input" class="input input-sm mono" type="number" min="1" max="30" value="2">
+                  </div>
+                  <div class="field-group-compact">
+                    <label for="typing-max-input">إلى (ث)</label>
+                    <input id="typing-max-input" class="input input-sm mono" type="number" min="1" max="30" value="5">
+                  </div>
+                </div>
+              </div>
+
+              <!-- Auto-Pause on Consecutive Failures -->
+              <div class="setting-block">
+                <div class="setting-block-head">
+                  <strong>🛡️ إيقاف ذكي عند فشل متتالي</strong>
+                  <label class="switch">
+                    <input id="autopause-enabled" type="checkbox" checked>
+                    <span class="switch-slider"></span>
+                  </label>
+                </div>
+                <p class="hint-text">يوقف الحملة تلقائياً لو فشل عدد متتالي من الرسائل لحماية الرقم.</p>
+                <div class="field-group-compact">
+                  <label for="autopause-threshold-input">إيقاف بعد كم خطأ متتالي؟</label>
+                  <input id="autopause-threshold-input" class="input input-sm mono" type="number" min="1" max="50" value="4">
+                </div>
+              </div>
+
+              <!-- Allowed Hours & Scheduler -->
+              <div class="setting-block">
+                <div class="setting-block-head">
+                  <strong>⏰ ساعات الإرسال والجدولة</strong>
+                  <label class="switch">
+                    <input id="allowed-hours-enabled" type="checkbox">
+                    <span class="switch-slider"></span>
+                  </label>
+                </div>
+                <div class="form-row-2">
+                  <div class="field-group-compact">
+                    <label for="allowed-start-input">من الساعة (0–23)</label>
+                    <input id="allowed-start-input" class="input input-sm mono" type="number" min="0" max="23" value="10">
+                  </div>
+                  <div class="field-group-compact">
+                    <label for="allowed-end-input">إلى الساعة (0–23)</label>
+                    <input id="allowed-end-input" class="input input-sm mono" type="number" min="0" max="23" value="22">
+                  </div>
+                </div>
+                <div class="field-group-compact">
+                  <label for="schedule-start-input">موعد بدء مجدول (اختياري)</label>
+                  <div class="phone-input-row">
+                    <input id="schedule-start-input" class="input input-sm mono" type="datetime-local" dir="ltr">
+                    <button id="btn-clear-schedule" class="btn btn-ghost btn-sm" type="button">مسح</button>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </details>
@@ -749,6 +876,25 @@
             </table>
           </div>
         </div>
+
+        <!-- Campaign History & Archive Card -->
+        <details class="card settings-accordion" id="history-card">
+          <summary class="card-head accordion-summary">
+            <div>
+              <h2 class="card-title">📊 سجل الحملات السابقة (<span id="history-count">0</span>)</h2>
+              <p class="card-desc">تُحفظ تلقائياً عند اكتمال الحملة مع إمكانية تنزيل تقرير Excel لكل حملة.</p>
+            </div>
+            <span class="summary-chevron" aria-hidden="true">▾</span>
+          </summary>
+
+          <div class="history-body">
+            <div class="save-template-row">
+              <input id="history-name-input" class="input" type="text" placeholder="اسم للحملة الحالية (مثال: عرض الجمعة البيضاء)">
+              <button id="btn-save-history" class="btn btn-secondary" type="button">حفظ بالسجل</button>
+            </div>
+            <div id="history-list" class="history-list"></div>
+          </div>
+        </details>
       </section>
     </main>
 
